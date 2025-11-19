@@ -1,0 +1,10 @@
+{
+  "model": "claude-opus-4-20250514",
+  "max_tokens": 4096,
+  "temperature": 1.0,
+  "rate_limit_delay": 1.0,
+  "variations_per_type": 3,
+  "log_dir": "logs",
+  "output_dir": "output",
+  "seed_dir": "data/seed_conversations"
+}
