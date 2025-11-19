@@ -8,6 +8,6 @@
   "output_dir": "output",
   "seed_dir": "data/seed_conversations",
   "provider": "anthropic",
-  "vertex_project": "",
-  "vertex_location": "us-central1"
+  "vertex_project": "gp-ct-sbox-sat-gcp0bg-darksoft",
+  "vertex_location": "global"
 }

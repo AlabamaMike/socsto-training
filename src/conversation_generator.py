@@ -274,7 +274,7 @@ Ensure the conversation demonstrates clear Socratic and Stoic principles."""
 
             self.logger.info(
                 f"Successfully generated variation {variation_id} "
-                f"({response.usage.output_tokens} tokens)"
+                f"({tokens_used} tokens)"
             )
 
             return variation
