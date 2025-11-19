@@ -37,7 +37,10 @@ def load_config(config_path: Path) -> Dict[str, Any]:
             'variations_per_type': 3,
             'log_dir': 'logs',
             'output_dir': 'output',
-            'seed_dir': 'data/seed_conversations'
+            'seed_dir': 'data/seed_conversations',
+            'provider': 'anthropic',
+            'vertex_project': '',
+            'vertex_location': 'us-central1'
         }
 
 
@@ -58,6 +61,31 @@ def get_api_key() -> str:
             "Please set it with: export ANTHROPIC_API_KEY='your-key-here'"
         )
     return api_key
+
+
+def validate_vertex_config(config: Dict[str, Any]):
+    """
+    Validate Vertex AI configuration
+    
+    Args:
+        config: Configuration dictionary
+        
+    Raises:
+        ValueError if configuration is invalid
+    """
+    if not config.get('vertex_project'):
+        # Try to get from environment
+        project = os.getenv('GOOGLE_CLOUD_PROJECT')
+        if project:
+            config['vertex_project'] = project
+        else:
+            raise ValueError(
+                "Vertex AI provider selected but vertex_project not set in config "
+                "and GOOGLE_CLOUD_PROJECT not set in environment."
+            )
+            
+    if not config.get('vertex_location'):
+        config['vertex_location'] = os.getenv('GOOGLE_CLOUD_LOCATION', 'us-central1')
 
 
 def main():
@@ -118,15 +146,25 @@ def main():
     print(f"  Variations per type: {config['variations_per_type']}")
     print(f"  Seed directory: {config['seed_dir']}")
     print(f"  Output directory: {config['output_dir']}")
+    print(f"  Output directory: {config['output_dir']}")
     print(f"  Log directory: {config['log_dir']}")
+    print(f"  Provider: {config.get('provider', 'anthropic')}")
+    if config.get('provider') == 'vertex':
+        print(f"  Vertex Project: {config.get('vertex_project')}")
+        print(f"  Vertex Location: {config.get('vertex_location')}")
 
     if args.dry_run:
         print("\n*** DRY RUN MODE - No API calls will be made ***\n")
 
-    # Get API key
+    # Get API key or validate Vertex config
     try:
-        api_key = get_api_key()
-        print("\nAPI key loaded successfully")
+        if config.get('provider') == 'vertex':
+            validate_vertex_config(config)
+            print("\nVertex AI configuration validated")
+            api_key = "vertex-ai-managed" # Placeholder, not used for Vertex
+        else:
+            api_key = get_api_key()
+            print("\nAPI key loaded successfully")
     except ValueError as e:
         print(f"\nError: {e}")
         sys.exit(1)

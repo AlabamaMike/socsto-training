@@ -6,5 +6,8 @@
   "variations_per_type": 3,
   "log_dir": "logs",
   "output_dir": "output",
-  "seed_dir": "data/seed_conversations"
+  "seed_dir": "data/seed_conversations",
+  "provider": "anthropic",
+  "vertex_project": "",
+  "vertex_location": "us-central1"
 }

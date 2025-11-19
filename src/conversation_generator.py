@@ -14,6 +14,8 @@ import anthropic
 from dataclasses import dataclass, asdict
 from enum import Enum
 import hashlib
+import vertexai
+from vertexai.generative_models import GenerativeModel, GenerationConfig
 
 
 class VariationType(Enum):
@@ -54,6 +56,23 @@ class ConversationGenerator:
         self.model = config.get('model', 'claude-opus-4-20250514')
         self.max_tokens = config.get('max_tokens', 4096)
         self.temperature = config.get('temperature', 1.0)
+        self.provider = config.get('provider', 'anthropic')
+
+        if self.provider == 'vertex':
+            self._setup_vertex()
+        else:
+            self.client = anthropic.Anthropic(api_key=api_key)
+
+    def _setup_vertex(self):
+        """Setup Vertex AI client"""
+        project = self.config.get('vertex_project')
+        location = self.config.get('vertex_location', 'us-central1')
+        
+        if not project:
+            raise ValueError("vertex_project is required in config for Vertex AI provider")
+            
+        vertexai.init(project=project, location=location)
+        self.vertex_model = GenerativeModel(self.model)
 
     def _setup_logger(self) -> logging.Logger:
         """Setup logging configuration"""
@@ -201,16 +220,11 @@ Ensure the conversation demonstrates clear Socratic and Stoic principles."""
                 f"for seed {seed_id}"
             )
 
-            # Call Claude API
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
-                messages=[{"role": "user", "content": prompt}]
-            )
-
-            # Extract and parse response
-            content = response.content[0].text
+            # Call API based on provider
+            if self.provider == 'vertex':
+                content, tokens_used = self._generate_with_vertex(prompt)
+            else:
+                content, tokens_used = self._generate_with_anthropic(prompt)
 
             # Try to extract JSON from the response
             try:
@@ -255,7 +269,7 @@ Ensure the conversation demonstrates clear Socratic and Stoic principles."""
                     'temperature': self.temperature
                 },
                 timestamp=datetime.now().isoformat(),
-                tokens_used=response.usage.input_tokens + response.usage.output_tokens
+                tokens_used=tokens_used
             )
 
             self.logger.info(
@@ -268,9 +282,37 @@ Ensure the conversation demonstrates clear Socratic and Stoic principles."""
         except anthropic.APIError as e:
             self.logger.error(f"API error generating variation: {e}")
             return None
-        except Exception as e:
-            self.logger.error(f"Unexpected error generating variation: {e}")
             return None
+
+    def _generate_with_anthropic(self, prompt: str) -> tuple[str, int]:
+        """Generate content using Anthropic API"""
+        response = self.client.messages.create(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            temperature=self.temperature,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        return response.content[0].text, response.usage.input_tokens + response.usage.output_tokens
+
+    def _generate_with_vertex(self, prompt: str) -> tuple[str, int]:
+        """Generate content using Vertex AI"""
+        config = GenerationConfig(
+            max_output_tokens=self.max_tokens,
+            temperature=self.temperature
+        )
+        
+        response = self.vertex_model.generate_content(
+            prompt,
+            generation_config=config
+        )
+        
+        # Vertex AI token counting is different, estimating or using usage metadata if available
+        # For now, we'll use a simple estimate or 0 if not available
+        tokens_used = 0
+        if hasattr(response, 'usage_metadata'):
+             tokens_used = response.usage_metadata.prompt_token_count + response.usage_metadata.candidates_token_count
+             
+        return response.text, tokens_used
 
     def generate_variations_for_seed(
         self,

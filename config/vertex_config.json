@@ -1,0 +1,13 @@
+{
+    "model": "gemini-1.5-pro-001",
+    "max_tokens": 4096,
+    "temperature": 1.0,
+    "rate_limit_delay": 1.0,
+    "variations_per_type": 3,
+    "log_dir": "logs",
+    "output_dir": "output",
+    "seed_dir": "data/seed_conversations",
+    "provider": "vertex",
+    "vertex_project": "dummy-project",
+    "vertex_location": "us-central1"
+}
